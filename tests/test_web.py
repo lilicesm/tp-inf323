@@ -125,3 +125,14 @@ def test_pagina_destaca_tarefas_do_morador_escolhido(cliente_com_dados):
     cliente_com_dados.post("/escalas", data=CICLO)
     html = cliente_com_dados.get("/?morador=m1").get_data(as_text=True)
     assert 'class="destaque"' in html
+
+
+# --- Saúde (usada pelo pipeline de CI/CD) -------------------------------------
+
+
+@pytest.mark.requisito("F5")
+def test_saude_informa_versao_em_producao(cliente, monkeypatch):
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "abc123")
+    resposta = cliente.get("/api/saude")
+    assert resposta.status_code == HTTPStatus.OK
+    assert resposta.get_json() == {"status": "ok", "versao": "abc123"}

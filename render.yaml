@@ -1,0 +1,18 @@
+# Infraestrutura como código do ambiente de produção (Render).
+# O deploy NÃO é automático pelo Render: quem dispara é o GitHub Actions,
+# e só depois que todos os testes passam (job "deploy" do .github/workflows/ci.yml).
+services:
+  - type: web
+    name: tp-inf323
+    runtime: python
+    plan: free
+    branch: main
+    autoDeploy: false
+    buildCommand: pip install ".[prod]"
+    startCommand: gunicorn "escala.web:create_app()" --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/saude
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: SECRET_KEY
+        generateValue: true

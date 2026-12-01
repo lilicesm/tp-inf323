@@ -1,4 +1,6 @@
 """API REST/JSON do módulo de escala."""
+import os
+
 from flask import Blueprint, current_app, jsonify, request
 
 from escala.errors import EscalaError, EscalaNaoGeradaError
@@ -21,6 +23,11 @@ def servico() -> ServicoEscala:
 def tratar_erro_de_dominio(erro: EscalaError):
     status = STATUS_POR_ERRO.get(type(erro), HTTP_REQUISICAO_INVALIDA)
     return jsonify(erro=str(erro)), status
+
+
+@api.get("/saude")  # usado pelo pipeline para confirmar a versão em produção
+def saude():
+    return jsonify(status="ok", versao=os.environ.get("RENDER_GIT_COMMIT", "local"))
 
 
 @api.post("/moradores")
