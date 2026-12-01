@@ -24,10 +24,16 @@ flask --app escala.web run      # abre em http://127.0.0.1:5000
 
 Linux/macOS: troque a ativação por `source .venv/bin/activate`.
 
+## CI/CD (F5)
+
+A cada push na `main`, o GitHub Actions roda os testes, procura God Classes (abrindo uma issue
+para cada uma) e, se os testes passarem, coloca o sistema em produção no Render.
+Detalhes e configuração em [docs/PIPELINE.md](docs/PIPELINE.md).
+
 ## Testes e qualidade
 
 ```bash
-pytest --cov=escala --cov-report=term-missing   # 53 testes, 100% de cobertura
+pytest --cov=escala --cov-report=term-missing   # 72 testes
 ruff check .                                     # regras anti code smell
 ```
 
@@ -73,5 +79,6 @@ A dependência vai sempre de cima para baixo. O domínio não conhece Flask e é
 
 ```
 tests/   um arquivo por módulo; cada teste cita o ID do requisito
-docs/    PROCESSO.md · RASTREABILIDADE.md · RISCOS.md · CODE_SMELLS.md
+docs/    PROCESSO.md · RASTREABILIDADE.md · RISCOS.md · CODE_SMELLS.md · PIPELINE.md
+ferramentas/  detector de God Class e criação de issues (usados pelo pipeline)
 ```
