@@ -5,7 +5,7 @@ from escala.ciclo import Ciclo
 from escala.errors import PesoInvalidoError
 
 PESO_MINIMO = 1
-PESO_MAXIMO = 6
+PESO_MAXIMO = 5
 
 
 @dataclass(frozen=True)
