@@ -43,7 +43,7 @@ jobs:
       - name: Detectar God Classes em src/
         run: python ferramentas/detectar_god_class.py src --saida smells.json
       - name: Abrir uma issue para cada God Class
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
@@ -52,7 +52,7 @@ jobs:
   deploy:
     name: Deploy em produção (Render)
     needs: testes
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: producao
