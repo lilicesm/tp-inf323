@@ -1,13 +1,87 @@
-name: CI
-on: [push, pull_request]
+# Pipeline de CI/CD (F5). A cada commit:
+#   1. testes  -> roda o lint (ruff) e a suíte de testes unitários
+#   2. smells  -> detecta God Classes e abre uma issue para cada ocorrência
+#   3. deploy  -> coloca em produção no Render, só se o job "testes" passou
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  test:
+  testes:
+    name: Testes unitários
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - run: pip install -e ".[dev]"
-      - run: ruff check .
-      - run: pytest --cov=escala --cov-report=term-missing
+      - name: Lint (regras anti code smell)
+        run: ruff check .
+      - name: Testes unitários
+        run: pytest --cov=escala --cov-report=term-missing
+
+  smells:
+    name: Detecção de God Class
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Detectar God Classes em src/
+        run: python ferramentas/detectar_god_class.py src --saida smells.json
+      - name: Abrir uma issue para cada God Class
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: python ferramentas/registrar_issues.py smells.json
+
+  deploy:
+    name: Deploy em produção (Render)
+    needs: testes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: producao
+      url: ${{ vars.URL_PRODUCAO }}
+    steps:
+      - name: Disparar o deploy no Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::Configure o secret RENDER_DEPLOY_HOOK (ver docs/PIPELINE.md)"
+            exit 1
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null
+          echo "Deploy do commit $GITHUB_SHA disparado."
+      - name: Esperar a nova versão entrar no ar
+        if: vars.URL_PRODUCAO != ''
+        env:
+          URL_PRODUCAO: ${{ vars.URL_PRODUCAO }}
+        run: |
+          for tentativa in $(seq 1 40); do
+            versao=$(curl -fsS "$URL_PRODUCAO/api/saude" | jq -r .versao || true)
+            if [ "$versao" = "$GITHUB_SHA" ]; then
+              echo "Em produção: $URL_PRODUCAO (commit $versao)"
+              echo "Sistema em produção: $URL_PRODUCAO" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Tentativa $tentativa: versão no ar = ${versao:-indisponível}"
+            sleep 15
+          done
+          echo "::error::A nova versão não entrou no ar em 10 minutos"
+          exit 1
