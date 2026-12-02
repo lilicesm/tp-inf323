@@ -88,6 +88,21 @@ class Republica:
         self.dia_fechamento = dia
 
 
+class PreferenciasDeNotificacao:
+    """Horário silencioso das notificações (NF19.1)."""
+
+    def __init__(self) -> None:
+        self.silencio_inicio = 22
+        self.silencio_fim = 7
+
+    def em_horario_silencioso(self, hora: int) -> bool:
+        return hora >= self.silencio_inicio or hora < self.silencio_fim
+
+    def configurar_silencio(self, inicio: int, fim: int) -> None:
+        self.silencio_inicio = inicio
+        self.silencio_fim = fim
+
+
 class PainelAdministrativo:
     """Reúne indicadores, notificações e relatórios da república."""
 
@@ -95,8 +110,7 @@ class PainelAdministrativo:
         self.concluidas: dict[str, int] = {}
         self.atrasadas: dict[str, int] = {}
         self.notificacoes: list[str] = []
-        self.silencio_inicio = 22
-        self.silencio_fim = 7
+        self.preferencias = PreferenciasDeNotificacao()
 
     def registrar_conclusao(self, morador_id: str) -> None:
         self.concluidas[morador_id] = self.concluidas.get(morador_id, 0) + 1
@@ -126,17 +140,10 @@ class PainelAdministrativo:
         self.atrasadas.clear()
 
     def notificar(self, mensagem: str, hora: int) -> bool:
-        if self.em_horario_silencioso(hora):
+        if self.preferencias.em_horario_silencioso(hora):
             return False
         self.notificacoes.append(mensagem)
         return True
-
-    def em_horario_silencioso(self, hora: int) -> bool:
-        return hora >= self.silencio_inicio or hora < self.silencio_fim
-
-    def configurar_silencio(self, inicio: int, fim: int) -> None:
-        self.silencio_inicio = inicio
-        self.silencio_fim = fim
 
     def limpar_notificacoes(self) -> None:
         self.notificacoes.clear()
