@@ -6,55 +6,83 @@ LIMITE_AVISO = 500
 VALIDADE_CONVITE = timedelta(hours=48)
 
 
-class GerenciadorRepublica:
-    """Cuida de moradores, convites, despesas, avisos e configurações."""
+class CadastroDeMoradores:
+    """Moradores ativos/inativos e quem administra a república (F23)."""
 
-    def __init__(self, nome: str, dia_fechamento: int) -> None:
-        self.nome = nome
-        self.dia_fechamento = dia_fechamento
+    def __init__(self) -> None:
         self.moradores: dict[str, str] = {}
         self.inativos: set[str] = set()
-        self.convites: dict[str, datetime] = {}
-        self.despesas: list[tuple[str, Decimal]] = []
-        self.avisos: list[str] = []
         self.administrador: str | None = None
 
-    def adicionar_morador(self, morador_id: str, nome: str) -> None:
+    def adicionar(self, morador_id: str, nome: str) -> None:
         self.moradores[morador_id] = nome
         if self.administrador is None:
             self.administrador = morador_id
 
-    def desativar_morador(self, morador_id: str) -> None:
+    def desativar(self, morador_id: str) -> None:
         self.inativos.add(morador_id)
 
-    def moradores_ativos(self) -> list[str]:
+    def ativos(self) -> list[str]:
         return [m for m in self.moradores if m not in self.inativos]
 
     def transferir_administracao(self, morador_id: str) -> None:
         self.administrador = morador_id
 
-    def gerar_convite(self, codigo: str, agora: datetime) -> None:
-        self.convites[codigo] = agora + VALIDADE_CONVITE
 
-    def usar_convite(self, codigo: str, agora: datetime) -> bool:
-        validade = self.convites.pop(codigo, None)
+class Convites:
+    """Códigos de convite de uso único com validade de 48 h (F4, NF4.1)."""
+
+    def __init__(self) -> None:
+        self.validade: dict[str, datetime] = {}
+
+    def gerar(self, codigo: str, agora: datetime) -> None:
+        self.validade[codigo] = agora + VALIDADE_CONVITE
+
+    def usar(self, codigo: str, agora: datetime) -> bool:
+        validade = self.validade.pop(codigo, None)
         return validade is not None and agora <= validade
 
-    def registrar_despesa(self, descricao: str, valor: Decimal) -> None:
+
+class CaixaDeDespesas:
+    """Despesas comuns com valores em reais, 2 casas decimais (F14, NF14.1)."""
+
+    def __init__(self) -> None:
+        self.despesas: list[tuple[str, Decimal]] = []
+
+    def registrar(self, descricao: str, valor: Decimal) -> None:
         self.despesas.append((descricao, valor.quantize(Decimal("0.01"))))
 
-    def total_despesas(self) -> Decimal:
+    def total(self) -> Decimal:
         return sum((valor for _, valor in self.despesas), Decimal("0"))
 
-    def valor_por_morador(self) -> Decimal:
-        ativos = len(self.moradores_ativos()) or 1
-        return (self.total_despesas() / ativos).quantize(Decimal("0.01"))
+    def valor_por_morador(self, quantidade_de_moradores: int) -> Decimal:
+        divisor = quantidade_de_moradores or 1
+        return (self.total() / divisor).quantize(Decimal("0.01"))
 
-    def publicar_aviso(self, texto: str) -> None:
+
+class Mural:
+    """Avisos da casa com limite de 500 caracteres (F21, NF21.2)."""
+
+    def __init__(self) -> None:
+        self.avisos: list[str] = []
+
+    def publicar(self, texto: str) -> None:
         self.avisos.append(texto[:LIMITE_AVISO])
 
-    def remover_aviso(self, indice: int) -> None:
+    def remover(self, indice: int) -> None:
         del self.avisos[indice]
+
+
+class Republica:
+    """Junta as partes; cada responsabilidade fica na sua classe."""
+
+    def __init__(self, nome: str, dia_fechamento: int) -> None:
+        self.nome = nome
+        self.dia_fechamento = dia_fechamento
+        self.moradores = CadastroDeMoradores()
+        self.convites = Convites()
+        self.despesas = CaixaDeDespesas()
+        self.mural = Mural()
 
     def alterar_dia_fechamento(self, dia: int) -> None:
         self.dia_fechamento = dia
