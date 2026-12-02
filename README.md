@@ -1,5 +1,7 @@
 # República – Módulo de Escala de Rodízio Ponderado
 
+Nota de Transparência Tecnológica: declaramos a utilização do Claude, na versão Opus 5.5, como ferramenta de apoio no desenvolvimento do módulo do sistema entregue e na configuração e implementação da pipeline de CI/CD. O conteúdo final foi revisado e validado pelo grupo, que assume total responsabilidade pela autoria.
+
 INF 323 – Engenharia de Software II (F4: implementação de um módulo).
 
 Módulo escolhido: **geração e consulta da escala de rodízio (F7 e F8)**, com os requisitos
